@@ -1,0 +1,161 @@
+{
+    "root_group": {
+        "groups": {
+            "teardown": {
+                "checks": {
+                    "final count is readable": {
+                        "passes": 1,
+                        "fails": 0,
+                        "name": "final count is readable",
+                        "path": "::teardown::final count is readable",
+                        "id": "832941a0fb48f823609c9fbe2ff22e03"
+                    }
+                },
+                "name": "teardown",
+                "path": "::teardown",
+                "id": "a8a9942382e8ffe2e56ef29e664b8229",
+                "groups": {}
+            }
+        },
+        "checks": {
+            "like request succeeded": {
+                "path": "::like request succeeded",
+                "id": "ead5496e9ef3c499b518bad586b115cb",
+                "passes": 115,
+                "fails": 885,
+                "name": "like request succeeded"
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "metrics": {
+        "dropped_iterations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "like_write_success_rate": {
+            "passes": 115,
+            "fails": 885,
+            "value": 0.115
+        },
+        "http_req_duration": {
+            "med": 90.604,
+            "max": 255.397,
+            "p(90)": 104.596,
+            "p(95)": 108.43585,
+            "avg": 87.32386427145698,
+            "min": 2.345
+        },
+        "http_req_sending": {
+            "max": 3.536,
+            "p(90)": 0.032,
+            "p(95)": 0.042,
+            "avg": 0.02019860279441115,
+            "min": 0.002,
+            "med": 0.012
+        },
+        "http_req_tls_handshaking": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0
+        },
+        "data_sent": {
+            "count": 163238,
+            "rate": 173909.6157513501
+        },
+        "http_req_connecting": {
+            "max": 3.505,
+            "p(90)": 0.7593000000000006,
+            "p(95)": 1.707,
+            "avg": 0.2646896207584832,
+            "min": 0,
+            "med": 0.118
+        },
+        "http_req_waiting": {
+            "min": 2.303,
+            "med": 90.5525,
+            "max": 255.322,
+            "p(90)": 104.42790000000001,
+            "p(95)": 108.35374999999999,
+            "avg": 87.25763972055897
+        },
+        "like_write_failures": {
+            "count": 885,
+            "rate": 942.8565036323946
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(95)": 107.7768,
+            "avg": 84.9055982905983,
+            "min": 2.345,
+            "med": 89.801,
+            "max": 174.971,
+            "p(90)": 103.6926
+        },
+        "iterations": {
+            "count": 1000,
+            "rate": 1065.3745803755871
+        },
+        "http_reqs": {
+            "count": 1002,
+            "rate": 1067.5053295363382
+        },
+        "http_req_failed": {
+            "passes": 885,
+            "fails": 117,
+            "value": 0.8832335329341318
+        },
+        "data_received": {
+            "count": 290077,
+            "rate": 309040.6621516092
+        },
+        "iteration_duration": {
+            "max": 256.241,
+            "p(90)": 104.9637122,
+            "p(95)": 108.6579125,
+            "avg": 87.8734790750001,
+            "min": 7.857291,
+            "med": 90.873812
+        },
+        "http_req_receiving": {
+            "min": 0.006,
+            "med": 0.035,
+            "max": 1.956,
+            "p(90)": 0.074,
+            "p(95)": 0.095,
+            "avg": 0.046025948103792486
+        },
+        "http_req_blocked": {
+            "p(95)": 1.7268,
+            "avg": 0.2857085828343311,
+            "min": 0.001,
+            "med": 0.138,
+            "max": 3.526,
+            "p(90)": 0.7793000000000002
+        },
+        "checks": {
+            "passes": 116,
+            "fails": 885,
+            "value": 0.11588411588411589
+        },
+        "like_write_duration": {
+            "med": 90.62049999999999,
+            "max": 255.397,
+            "p(90)": 104.6113,
+            "p(95)": 108.44184999999999,
+            "avg": 87.49147999999991,
+            "min": 7.572
+        },
+        "like_write_successes": {
+            "count": 115,
+            "rate": 122.51807674319251
+        }
+    }
+}

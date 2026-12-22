@@ -6,6 +6,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Component
@@ -35,14 +36,22 @@ public class OptimizedCacheManager {
             return optimizedCache.parseData(returnType);
         }
 
-        if (!optimizedCacheLockProvider.lock(key)) {
+        Optional<String> ownerToken = optimizedCacheLockProvider.lock(key);
+        if (ownerToken.isEmpty()) {
             return optimizedCache.parseData(returnType);
         }
 
         try {
+            String latestCachedData = redisTemplate.opsForValue().get(key);
+            if (latestCachedData != null) {
+                OptimizedCache latestCache = DataSerializer.deserialize(latestCachedData, OptimizedCache.class);
+                if (latestCache != null && !latestCache.isExpired()) {
+                    return latestCache.parseData(returnType);
+                }
+            }
             return refresh(originDataSupplier, key, ttlSeconds);
         } finally {
-            optimizedCacheLockProvider.unLock(key);
+            optimizedCacheLockProvider.unLock(key, ownerToken.get());
         }
     }
 

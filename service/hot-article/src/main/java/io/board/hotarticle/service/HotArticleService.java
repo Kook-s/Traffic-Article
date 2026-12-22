@@ -48,9 +48,9 @@ public class HotArticleService {
         return EventType.ARTICLE_CREATED == event.getType() || EventType.ARTICLE_DELETED == event.getType();
     }
 
-    public List<HotArticleResponse> readAll(String dataStr) {
+    public List<HotArticleResponse> readAll(String dateStr) {
         // yyyyMMdd
-        return hotArticleListRepository.readAll(dataStr).stream()
+        return hotArticleListRepository.readAll(dateStr).stream()
                 .map(articleClient::read)
                 .filter(Objects::nonNull)
                 .map(HotArticleResponse::from)

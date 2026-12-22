@@ -1,20 +1,21 @@
 # Traffic Article
 
-## Introduction
-대규모 트래픽 환경을 고려해 설계한 게시판 시스템 프로젝트 입니다. 
-서비스는 MSA 구조로 분리되어 있으며. 도메인 이벤트는 Kafka를 통해 전달되어 서비스 간 결합도를 낮추고 확장성을 높였습니다.
-또한 데이터 증가와 트래픽 급증에 대응하기 위해 샤딩 전략을 고려한 테이블 구조와 Outbox 기반 이벤트 발행 방식을 적용했습니다.
-읽기 기능은 별도의 Read 모델을 운영하고 Redis를 활용해 고성능 조회가 가능하도록 구성했습니다.
+고트래픽 게시판 환경을 가정해 Spring Boot, MySQL, Redis, Kafka 기반으로 도메인별 서비스를 분리하고, CQRS와 이벤트 기반 동기화 구조를 적용해 조회 부하 분산과 확장성을 검증한 프로젝트입니다.
 
 ## Tech Stack
-- Java 17
-- Spring Boot 3.3.4
-- Database: MySQL
-- ORM: JPA
-- Cache/Lock: Redis
-- Messaging: Kafka
+
+| Category | Tech |
+| --- | --- |
+| Language | Java 17 |
+| Framework | Spring Boot 3.5.7 |
+| Database | MySQL |
+| ORM | JPA |
+| Cache / Lock | Redis |
+| Messaging | Kafka |
+| Test / Load Test | JUnit 5, k6 |
 
 ## Project Structure
+
 ```bash
 common
 ├── data-serializer
@@ -31,225 +32,178 @@ service
 └── view
 ```
 
-## Architecture & Optimization Overview
-### CQRS 패턴 적용
-읽기 트래픽과 쓰기 트래픽을 분리하여 처리했습니다.
-게시글 생성/수정/삭제 등의 Write 작업은 Write 서비스에서 처리하고,
-조회 트래픽은 별도로 구성한 Article-Read 서비스에서 제공하여 데이터 접근 경로를 분리했습니다.
-이를 통해 단일 DB로 집중되던 부하를 줄이고, 고성능 조회 API 구성에 유리한 구조를 확보했습니다.
-```mermaid
-flowchart LR
+## 핵심 구현
 
-    %% 노드 정의
-    A["게시글/댓글/좋아요 서비스
-    (Producer)"] 
-    B[Kafka]
-    C["게시글 조회 서비스<br>(Consumer)"]
-    D[(Redis)]
-    E[Client]
+### 1. CQRS 기반 조회 전용 서비스 분리
 
-    %% 흐름
-    A -- "이벤트 전송" --> B
-    C -- "이벤트 소비" --> B
-    C --> D
+게시글 조회 요청이 쓰기 DB까지 유입되며 발생하던 조회 병목을 줄이기 위해 `article-read` 조회 전용 서비스를 분리했습니다.
 
-    E -- "CREATE / UPDATE / DELETE" --> A
-    E -- "READ" --> C
-```
-
-### Outbox 패턴 기반 이벤트 발행
-트랜잭션 내에서 데이터 저장과 이벤트 기록을 함께 수행하기 위해 Outbox 패턴을 적용했습니다.
-Write 서비스는 게시글/댓글/좋아요 등 변경 데이터와 Outbox 이벤트를 한 번에 커밋하고,
-별도의 MessageRelay가 Outbox를 폴링하여 Kafka로 안전하게 이벤트를 발행합니다.
-이를 통해 이벤트 유실 없이 안정적인 비동기 데이터 전파 구조를 구현했습니다.
-```mermaid
-erDiagram
-outbox{
-    outbox_id BIGINT PK
-    event_type VARCHAR(100)
-    payload JSON
-    shard_key BIGINT
-    published BOOLEAN DEFAULT FALSE
-    created_at TIMESTAMP    
-}
-```
+- 게시글 생성/수정/삭제는 `article` 서비스에서 처리
+- 게시글 상세/목록 조회는 `article-read` 서비스에서 처리
+- `article-read`는 Kafka 이벤트를 소비해 조회 전용 Query Model을 갱신
+- 조회 화면에 필요한 게시글 정보, 댓글 수, 좋아요 수, 조회수를 한 응답으로 제공
 
 ```mermaid
 flowchart LR
-    %% 노드 정의
-    A[Client<br>데이터 생성/수정/삭제 요청]
+    Client[Client]
+    Article[article service]
+    Comment[comment service]
+    Like[like service]
+    View[view service]
+    Kafka[Kafka]
+    Read[article-read service]
+    Hot[hot-article service]
+    Redis[(Redis Query Model)]
 
-    subgraph DB[Database]
-        subgraph TR[Transaction]
-            direction TB
-            T[Transaction]
-            DT[Data Table]
-            OT[Outbox Table]
-        end
-    end
-
-    MR[Message Relay]
-    MB[Message Broker]
-
-    %% 흐름
-    A -- "Data Table 상태 변경
-Outbox Table 이벤트 삽입" --> T
-
-    %% Transaction 내부
-    T --> DT
-    T --> OT
-
-    %% DB → Relay
-    MR -- "미전송 Outbox 이벤트 조회" --> OT
-
-    %% Relay → Broker
-    MR -- "이벤트 전송" --> MB
-
-    %% Relay → DB (완료 상태 업데이트)
-    MR -- "완료 상태 변경" --> OT
+    Client -- "write" --> Article
+    Client -- "read" --> Read
+    Article -- "article event" --> Kafka
+    Comment -- "comment event" --> Kafka
+    Like -- "like event" --> Kafka
+    View -- "view event" --> Kafka
+    Kafka -- "article, comment, like" --> Read
+    Kafka -- "all events" --> Hot
+    Read --> Redis
+    Read -- "view count (HTTP, cached)" --> View
 ```
 
-### MSA 분리 구성
-게시글, 댓글, 좋아요, 조회수, 조회전용(article-read) 등 주요 기능을 개별 서비스로 분리했습니다.
-서비스 간 통신은 REST + Kafka를 조합해 사용하며,
-도메인 변경은 Kafka 이벤트로 전달하여 서비스 간 결합도를 낮췄습니다.
-이 구조는 기능별 독립 배포가 가능하고, 장애 범위가 최소화되는 장점이 있습니다.
-```mermaid
-flowchart TB
+### 2. 도메인별 서비스 분리와 Kafka 이벤트 기반 동기화
 
-    subgraph Article[게시글 서비스]
-        A1[서버 1]
-        A2[서버 2]
-    end
+게시글, 댓글, 좋아요, 조회수 도메인을 서비스별로 분리하고 Kafka 이벤트 기반 비동기 동기화 구조를 적용했습니다. 조회 모델은 게시글, 댓글, 좋아요 이벤트를 구독하고, 인기글 모델은 조회수 이벤트까지 구독해 필요한 데이터를 갱신합니다. 조회 모델의 조회수는 이벤트가 아니라 view 서비스를 호출해 가져오며, 1초 Logical TTL 캐시를 적용했습니다.
 
-    subgraph Comment[댓글 서비스]
-        C1[서버 1]
-        C2[서버 2]
-    end
+| Domain | Service | Event Topic |
+| --- | --- | --- |
+| 게시글 | article | `board-article` |
+| 댓글 | comment | `board-comment` |
+| 좋아요 | like | `board-like` |
+| 조회수 | view | `board-view` |
 
-    subgraph Like[좋아요 서비스]
-        L1[서버 1]
-        L2[서버 2]
-    end
+### 3. Redis Query Model과 Sorted Set 기반 목록 캐시
 
-    subgraph View[조회수 서비스]
-        V1[서버 1]
-        V2[서버 2]
-    end
+조회 시 반복적으로 발생하던 DB 조회 부하를 줄이기 위해 `article-read` 서비스에 Redis 기반 Query Model을 구성했습니다.
 
-    subgraph Hot[인기글 서비스]
-        H1[서버 1]
-        H2[서버 2]
-    end
+- 게시글 상세 Query Model: 게시글 본문, 댓글 수, 좋아요 수를 함께 저장
+- 게시판별 게시글 목록: Redis Sorted Set에 게시글 ID 저장
+- 무한스크롤: `lastArticleId` 기준 다음 목록 조회
+- 게시글 ID는 19자리 padding 문자열로 저장해 lexicographical range 조회가 가능하도록 구성
 
-    subgraph Read[게시글 조회 서비스]
-        R1[서버 1]
-        R2[서버 2]
-    end
-```
-### 고성능 Read 모델 구성(Redis 캐싱)
-Article-Read 서비스는 대규모 트래픽 상황에서도 안정적인 조회 성능을 유지하기 위해
-분산락 기반의 캐시 초기화 전략 + Logical TTL/Physical TTL 분리 전략을 함께 적용했습니다.
+### 4. Cache Stampede 방지 캐시 구조
 
-먼저 캐시 미스가 발생하면 분산락(Distributed Lock)을 통해 단 하나의 요청만 원본 데이터를 조회하여 캐시를 갱신합니다.
-이 과정에서 다른 요청들이 락을 기다리며 블로킹되지 않도록, 캐시에 실제 데이터는 남겨두되 “갱신이 필요함”만 판단할 수 있도록
-Logical TTL과 Physical TTL을 분리해 관리했습니다.
-- Logical TTL : 데이터의 “유효성”을 판단하는 기준
-- Physical TTL : 캐시에 실제로 데이터가 삭제되는 시점
+Cache Stampede로 인해 동시에 원본 데이터를 재조회하던 문제를 완화하기 위해 조회수 캐시에 Logical TTL과 Physical TTL을 분리하고, 분산락 기반 캐시 갱신 구조를 적용했습니다.
 
-Logical TTL이 만료되어도 Physical TTL이 남아 있기 때문에,
-락을 획득하지 못한 요청은 기존 캐시 데이터를 즉시 응답하고
-갱신은 백그라운드에서 락을 가진 단일 요청이 수행합니다.
-
-이 구조는
-- 많은 요청이 동시에 들어와도 DB로 폭주하지 않고
-- 락 대기로 인해 요청이 지연되지 않으며
-- 캐시 스탬피드(Cache Stampede) 문제를 근본적으로 방지하고
-- 고트래픽에서 안정적인 응답 시간을 유지할 수 있습니다.
+- Logical TTL: 데이터가 논리적으로 만료되었는지 판단하는 기준
+- Physical TTL: Redis에서 데이터가 실제로 제거되는 시점
+- Logical TTL 만료 후에도 Physical TTL이 남아 있으면 stale cache를 즉시 응답
+- 분산락을 획득한 단일 요청만 원본 데이터를 재조회하고 캐시 갱신
+- 락 획득에 실패한 요청은 원본 데이터에 접근하지 않고 기존 캐시 반환
 
 ```mermaid
 sequenceDiagram
     autonumber
-
-    participant Client as Client
-    participant Cache as Cache
+    participant C as Client
+    participant Cache as Redis Cache
+    participant Lock as Distributed Lock
     participant Origin as Origin Data
-    participant Lock as Distributed Lock Provider
 
-    %% 1번 요청 흐름
-    Client->>Cache: 1번 요청 cache get (miss)
-    Cache-->>Client: miss
-    Client->>Lock: 1번 요청 lock 시도
-    Lock-->>Client: lock 획득
-
-    Client->>Cache: 2번 요청 cache get (miss)
-    Cache-->>Client: miss
-    Client->>Lock: 2번 요청 lock 시도
-    Lock-->>Client: lock 실패
-    
-    Client->>Origin: 1번 요청 원본 데이터 접근
-    Origin-->>Client: 데이터 반환
-    Client->>Cache: 1번 요청 cache put
-    Cache-->>Client: 1번 요청 응답
-
-
+    C->>Cache: cache get
+    Cache-->>C: logically expired data
+    C->>Lock: try lock
+    alt lock success
+        C->>Origin: reload origin data
+        Origin-->>C: fresh data
+        C->>Cache: refresh cache
+        C-->>C: return fresh data
+    else lock fail
+        C-->>C: return stale cache
+    end
 ```
-### 샤딩 전략 고려한 DB 스키마
-데이터 증가와 트래픽 확장을 대비하기 위해 게시판(boardId) 기반의 샤딩 전략을 고려한 스키마로 구성했습니다.
-핵심 엔티티(article, like 등)에 board_id 또는 article_id를 샤드 키로 두어
-향후 샤딩 또는 파티셔닝을 도입할 수 있는 구조를 갖추었습니다.
 
-### 집계 테이블(Count Table)분리
-좋아요 수, 조회수, 댓글 수 등을 각 기능의 메인 테이블에서 직접 증가시키지 않고
-별도의 Count 테이블(article_like_count, article_comment_count 등)에 저장합니다.
-이를 통해 락 경합을 줄이고,
-조회 시 복잡한 COUNT 쿼리를 수행하지 않아도 되어 성능이 크게 향상됩니다.
+### 5. Outbox 패턴 기반 비동기 이벤트 발행
 
-### Kafka 기반 비동기 데이터 동기화
-Write 서비스에서 발생한 모든 변경 이벤트는 Kafka 토픽으로 발행되고,
-Read 서비스는 해당 이벤트를 구독하여 읽기 모델을 비동기적으로 업데이트합니다.
-이 구조는 실시간성 있고 일관성 있는 조회 데이터를 유지하는 동시에
-Write DB와 Read DB의 부하를 완전히 분리하는 효과가 있습니다.
+DB 반영 이후 이벤트 발행 실패로 인해 데이터 정합성이 깨질 수 있는 문제를 줄이기 위해 Outbox 패턴을 적용했습니다.
 
-#### Topic
-| Topic         | Event         | Description |
-|:--------------|---------------|-------------|
-| BOARD_ARTICLE | board-article | 게시글 이벤트     |
-| BOARD_COMMENT | board-comment | 댓글 이벤트      |
-| BOARD_LIKE    | board-like    | 좋아요 이벤트     |
-| BOARD_VIEW    | board-view    | 조회수 이벤트     |
+- 도메인 데이터 변경과 Outbox 이벤트 저장을 같은 DB 트랜잭션에서 처리
+- 트랜잭션 커밋 이후 MessageRelay가 Kafka로 이벤트 발행
+- 즉시 발행되지 않은 Outbox 이벤트는 scheduled relay가 재조회해 발행
+- Kafka 전송 성공 후 Outbox row 삭제
+- `shard_key` 기반으로 pending event 처리 범위를 분산할 수 있도록 구성
 
-## Document
-#### [ERD](./doc/ERD.md)
-### swagger
-#### [swagger guide](./doc/swagger/swagger-guide.md)
+```mermaid
+flowchart LR
+    Client[Client]
+    Tx[DB Transaction]
+    Data[(Domain Table)]
+    Outbox[(Outbox Table)]
+    Relay[MessageRelay]
+    Kafka[Kafka]
+
+    Client --> Tx
+    Tx --> Data
+    Tx --> Outbox
+    Outbox --> Relay
+    Relay --> Kafka
+```
+
+## 성과
+
+| 검증 항목 | 결과 |
+| --- | --- |
+| Cache Stampede 방지 | 만료된 조회수 캐시에 동시 요청 100건을 5회 반복, 500건 모두 성공, 매회 원본 조회 1회 |
+| Snowflake ID 생성 | 1,000,000건을 246ms 내 생성, 중복 없는 고유 ID 발급 검증 |
+| 목록 조회 API 부하 테스트 | 100 VUs, 2분 조건에서 article, article-read 서비스 모두 100% 성공률 유지 |
+
+모든 수치는 단일 로컬 장비에서 측정한 결과이며 운영 환경의 처리 용량을 뜻하지 않습니다.
+
+## 성과 검증 근거
+
+| 항목 | 위치 |
+| --- | --- |
+| Cache Stampede k6 스크립트와 결과 | `k6_scripts/cache-stampede-logical-ttl.js`, `k6_scripts/results/cache-stampede-after-*summary.json` |
+| 캐시 갱신 단위 테스트 | `service/article-read/src/test/java/io/board/articleread/cache/OptimizedCacheDoubleCheckTest.java` |
+| Snowflake ID 중복/성능 테스트 | `common/snowflake/src/test/java/io/board/common/outboxmessagerelay/SnowflakeTest.java` |
+| 목록 조회 k6 부하 테스트 스크립트 | `k6_scripts/api-article-read-all.js` |
+
+## 주요 API 문서
+
+Swagger 문서는 `doc/swagger` 아래에 서비스별로 정리되어 있습니다.
+
 - [Article](./doc/swagger/article-docs.yaml)
+- [Article Read](./doc/swagger/readarticle-docs.yaml)
 - [Comment](./doc/swagger/comment-docs.yaml)
 - [Like](./doc/swagger/like-docs.yaml)
 - [View](./doc/swagger/view-docs.yaml)
-- [HotArticle](./doc/swagger/hotarticle-docs.yaml)
-- [ReadArticle](./doc/swagger/readarticle-docs.yaml)
+- [Hot Article](./doc/swagger/hotarticle-docs.yaml)
 
+ERD 문서는 [doc/ERD.md](./doc/ERD.md)에서 확인할 수 있습니다.
 
 ## How To Run
-Docker compose 파일을 따로 두지 않고, 개별로 실행함
-필요시 컴포즈 파일로 설정 가능
+
+Docker compose 파일은 별도로 두지 않고 MySQL, Redis, Kafka를 개별 실행합니다.
 
 ### 1. Run MySQL / Redis / Kafka
-#### MySQL
+
 ```bash
-$ docker run --name board-mysql -e MYSQL_ROOT_PASSWORD=root -d -p 3306:3306 mysql:8.0.38 
-```
-#### Redis
-```bash 
-$ docker run --name board-redis -d -p 6379:6379 redis:7.4
-```
-#### Kafka
-```bash 
-$ docker run -d --name board-kafka -p 9092:9092 apache/kafka:3.8.0
+docker run --name board-mysql -e MYSQL_ROOT_PASSWORD=root -d -p 3306:3306 mysql:8.0.38
+docker run --name board-redis -d -p 6379:6379 redis:7.4
+docker run -d --name board-kafka -p 9092:9092 apache/kafka:3.8.0
 ```
 
-### 2. Run Spring boot
+### 2. Run Spring Boot Service
+
 ```bash
 ./gradlew :service:<project name>:bootRun
 ```
+
+예시:
+
+```bash
+./gradlew :service:article:bootRun
+./gradlew :service:article-read:bootRun
+```
+
+### 3. Run Load Test
+
+```bash
+k6 run k6_scripts/api-article-read-all.js
+```
+

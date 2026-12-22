@@ -1,0 +1,140 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "teardown": {
+                "name": "teardown",
+                "path": "::teardown",
+                "id": "a8a9942382e8ffe2e56ef29e664b8229",
+                "groups": {},
+                "checks": {
+                        "redis count equals unique viewers": {
+                            "fails": 0,
+                            "name": "redis count equals unique viewers",
+                            "path": "::teardown::redis count equals unique viewers",
+                            "id": "1c408281eb656879695aea71427ff1f6",
+                            "passes": 1
+                        }
+                    }
+            }
+        },
+        "checks": {
+            "view increase succeeded": {
+                "name": "view increase succeeded",
+                "path": "::view increase succeeded",
+                "id": "9a41fea0b90bee882492102e141865f3",
+                "passes": 100,
+                "fails": 0
+            }
+        }
+    },
+    "metrics": {
+        "data_received": {
+            "count": 12844,
+            "rate": 85714.66705817972
+        },
+        "dropped_iterations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 102,
+            "value": 0
+        },
+        "http_req_connecting": {
+            "p(95)": 0.96875,
+            "avg": 0.6050098039215687,
+            "min": 0.064,
+            "med": 0.7324999999999999,
+            "max": 1.117,
+            "p(90)": 0.9332
+        },
+        "iteration_duration": {
+            "avg": 19.283183380000004,
+            "min": 14.648625,
+            "med": 18.938395999999997,
+            "max": 79.405333,
+            "p(90)": 21.4384375,
+            "p(95)": 22.521566699999997
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 1.325,
+            "med": 18.374000000000002,
+            "max": 79.208,
+            "p(90)": 20.3808,
+            "p(95)": 20.89255,
+            "avg": 18.593598039215692
+        },
+        "http_req_tls_handshaking": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0
+        },
+        "http_reqs": {
+            "count": 102,
+            "rate": 680.6988508201754
+        },
+        "http_req_sending": {
+            "min": 0.004,
+            "med": 0.011,
+            "max": 0.091,
+            "p(90)": 0.03050000000000001,
+            "p(95)": 0.03495,
+            "avg": 0.015588235294117635
+        },
+        "http_req_receiving": {
+            "avg": 0.4609215686274512,
+            "min": 0.005,
+            "med": 0.0235,
+            "max": 3.92,
+            "p(90)": 2.2618,
+            "p(95)": 2.5773999999999995
+        },
+        "http_req_waiting": {
+            "avg": 18.117088235294116,
+            "min": 1.224,
+            "med": 17.835,
+            "max": 79.096,
+            "p(90)": 19.6801,
+            "p(95)": 19.90355
+        },
+        "http_req_duration": {
+            "med": 18.374000000000002,
+            "max": 79.208,
+            "p(90)": 20.3808,
+            "p(95)": 20.89255,
+            "avg": 18.593598039215692,
+            "min": 1.325
+        },
+        "data_sent": {
+            "count": 15040,
+            "rate": 100369.71290524938
+        },
+        "checks": {
+            "passes": 101,
+            "fails": 0,
+            "value": 1
+        },
+        "iterations": {
+            "count": 100,
+            "rate": 667.3518145295836
+        },
+        "http_req_blocked": {
+            "min": 0.079,
+            "med": 0.755,
+            "max": 1.131,
+            "p(90)": 0.9585,
+            "p(95)": 0.9865999999999999,
+            "avg": 0.6294999999999998
+        }
+    }
+}

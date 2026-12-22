@@ -22,13 +22,22 @@ public interface ArticleLikeCountRepository extends JpaRepository<ArticleLikeCou
             value = "update article_like_count set like_count = like_count + 1 where article_id = :articleId",
             nativeQuery = true
     )
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying
     int increase(@Param("articleId") Long articleId);
+
+    @Query(
+            value = "insert into article_like_count(article_id, like_count, version) " +
+                    "values (:articleId, 1, 0) " +
+                    "on duplicate key update like_count = like_count + 1",
+            nativeQuery = true
+    )
+    @Modifying
+    int increaseOrCreate(@Param("articleId") Long articleId);
 
     @Query(
             value = "update article_like_count set like_count = like_count - 1 where article_id = :articleId",
             nativeQuery = true
     )
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying
     int decrease(@Param("articleId") Long articleId);
 }

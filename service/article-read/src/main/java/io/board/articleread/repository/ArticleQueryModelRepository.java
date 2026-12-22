@@ -19,7 +19,7 @@ public class ArticleQueryModelRepository {
 
     private final StringRedisTemplate redisTemplate;
 
-    //article-read::article::{articleId[
+    //article-read::article::{articleId}
     private static final String KEY_FORMAT = "article-read::article::%s";
 
     public void create(ArticleQueryModel articleQueryModel, Duration ttl) {

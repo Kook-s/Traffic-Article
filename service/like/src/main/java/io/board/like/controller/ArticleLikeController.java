@@ -28,22 +28,28 @@ public class ArticleLikeController {
         return articleLikeService.count(articleId);
     }
 
-    @PostMapping("/v1/article-like/articles/{articleId}/users/{userId}/pessimistic-lock-1")
-    public void likePessimisticLock1(
+    @PostMapping({
+            "/v1/article-like/articles/{articleId}/users/{userId}/atomic-update",
+            "/v1/article-like/articles/{articleId}/users/{userId}/pessimistic-lock-1"
+    })
+    public void likeAtomicUpdate(
             @PathVariable("articleId") Long articleId,
             @PathVariable("userId") Long userId
     ) {
 
-        articleLikeService.likePessimisticLock1(articleId, userId);
+        articleLikeService.likeAtomicUpdate(articleId, userId);
     }
 
-    @DeleteMapping("/v1/article-like/articles/{articleId}/users/{userId}/pessimistic-lock-1")
-    public void unLikePessimisticLock1(
+    @DeleteMapping({
+            "/v1/article-like/articles/{articleId}/users/{userId}/atomic-update",
+            "/v1/article-like/articles/{articleId}/users/{userId}/pessimistic-lock-1"
+    })
+    public void unLikeAtomicUpdate(
             @PathVariable("articleId") Long articleId,
             @PathVariable("userId") Long userId
     ) {
 
-        articleLikeService.unLikePessimisticLock1(articleId, userId);
+        articleLikeService.unLikeAtomicUpdate(articleId, userId);
     }
 
     @PostMapping("/v1/article-like/articles/{articleId}/users/{userId}/pessimistic-lock-2")

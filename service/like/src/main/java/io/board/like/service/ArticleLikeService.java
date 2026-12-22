@@ -9,7 +9,6 @@ import io.board.like.entity.ArticleLikeCount;
 import io.board.like.repository.ArticleLikeCountRepository;
 import io.board.like.repository.ArticleLikeRepository;
 import io.board.like.service.response.ArticleLikeResponse;
-import jakarta.persistence.EntityManager;
 import io.board.common.snowflake.Snowflake;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,8 +24,6 @@ public class ArticleLikeService {
     private final OutboxEventPublisher outboxEventPublisher;
     private final ArticleLikeCountRepository articleLikeCountRepository;
 
-    private final EntityManager em;
-
     public ArticleLikeResponse read(Long articleId, Long userId) {
         return articleLikeRepository.findByArticleIdAndUserId(articleId, userId)
                 .map(ArticleLikeResponse::from)
@@ -37,24 +34,24 @@ public class ArticleLikeService {
      * update 구문
      */
     @Transactional
-    public void likePessimisticLock1(Long articleId, Long userId) {
-        ArticleLike articleLike = articleLikeRepository.save(
-                ArticleLike.create(
-                        snowflake.nextId(),
-                        articleId,
-                        userId
-                )
+    public void likeAtomicUpdate(Long articleId, Long userId) {
+        ArticleLike articleLike = ArticleLike.create(
+                snowflake.nextId(),
+                articleId,
+                userId
         );
 
-        int result = articleLikeCountRepository.increase(articleId);
-
-        if(result == 0) {
-            // 최초 요청 시에 update 되는 레코드가 없으므로 1로 초기화한다.
-            // 트래픽이 순식간에 몰릴 수 있는 상황에는 유실될 수 있으므로, 게시글 생성 시점에 미리 0으로 초기화 해둘 수도 있다.
-            articleLikeCountRepository.save(
-                    ArticleLikeCount.init(articleId, 1L)
-            );
+        int inserted = articleLikeRepository.insertIfAbsent(
+                articleLike.getArticleLikeId(),
+                articleLike.getArticleId(),
+                articleLike.getUserId(),
+                articleLike.getCreatedAt()
+        );
+        if (inserted == 0) {
+            return;
         }
+
+        articleLikeCountRepository.increaseOrCreate(articleId);
 
         outboxEventPublisher.publish(
                 EventType.ARTICLE_LIKED,
@@ -73,10 +70,13 @@ public class ArticleLikeService {
      * update 구문
      */
     @Transactional
-    public void unLikePessimisticLock1(Long articleId, Long userId) {
+    public void unLikeAtomicUpdate(Long articleId, Long userId) {
         articleLikeRepository.findByArticleIdAndUserId(articleId, userId)
                 .ifPresent(articleLike -> {
-                    articleLikeRepository.delete(articleLike);
+                    int deleted = articleLikeRepository.deleteIfPresent(articleId, userId);
+                    if (deleted == 0) {
+                        return;
+                    }
                     articleLikeCountRepository.decrease(articleId);
                     outboxEventPublisher.publish(
                             EventType.ARTICLE_UNLIKED,

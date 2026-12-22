@@ -12,6 +12,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
 import java.time.Duration;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -113,7 +114,7 @@ class OptimizedCacheManagerTest {
         String cachedData = DataSerializer.serialize(optimizedCache);
         given(valueOperations.get("testType::1::param")).willReturn(cachedData);
 
-        given(optimizedCacheLockProvider.lock("testType::1::param")).willReturn(false);
+        given(optimizedCacheLockProvider.lock("testType::1::param")).willReturn(Optional.empty());
 
         // when
         Object result = optimizedCacheManager.process(type, ttlSeconds, args, returnType, originDataSupplier);
@@ -137,7 +138,8 @@ class OptimizedCacheManagerTest {
         String cachedData = DataSerializer.serialize(optimizedCache);
         given(valueOperations.get("testType::1::param")).willReturn(cachedData);
 
-        given(optimizedCacheLockProvider.lock("testType::1::param")).willReturn(true);
+        given(optimizedCacheLockProvider.lock("testType::1::param")).willReturn(Optional.of("owner-token"));
+        given(optimizedCacheLockProvider.unLock("testType::1::param", "owner-token")).willReturn(true);
 
         // when
         Object result = optimizedCacheManager.process(type, ttlSeconds, args, returnType, originDataSupplier);

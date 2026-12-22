@@ -34,6 +34,7 @@ public class MessageRelay {
         publishEvent(outboxEvent.getOutbox());
     }
 
+    // kafka send
     private void publishEvent(Outbox outbox) {
         try {
             messageRelayKafkaTemplate.send(
@@ -41,10 +42,10 @@ public class MessageRelay {
                     String.valueOf(outbox.getShardKey()),
                     outbox.getPayload()
             ).get(1, TimeUnit.SECONDS);
+            outboxRepository.delete(outbox);
         } catch (Exception e) {
             log.error("[MessageRelay.publishEvent] outbox={}", outbox, e);
         }
-        outboxRepository.delete(outbox);
     }
 
     @Scheduled(

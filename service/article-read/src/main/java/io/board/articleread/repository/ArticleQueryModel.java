@@ -19,6 +19,7 @@ public class ArticleQueryModel {
     private Long articleCommentCount;
     private Long articleLikeCount;
 
+    // 이벤트 기반 생성
     public static ArticleQueryModel create(ArticleCreatedEventPayload payload) {
         ArticleQueryModel articleQueryModel = new ArticleQueryModel();
         articleQueryModel.articleId = payload.getArticleId();
@@ -33,6 +34,7 @@ public class ArticleQueryModel {
         return articleQueryModel;
     }
 
+    // 조회 기반 생성
     public static ArticleQueryModel create(ArticleClient.ArticleResponse article, Long commentCount, Long articleLikeCount) {
         ArticleQueryModel articleQueryModel = new ArticleQueryModel();
         articleQueryModel.articleId = article.getArticleId();

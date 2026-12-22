@@ -36,5 +36,4 @@ public enum EventType {
         public static final String BOARD_LIKE = "board-like";
         public static final String BOARD_VIEW = "board-view";
     }
-
 }

@@ -1,0 +1,4 @@
+schema	statement	count	total_ms	rows_sent
+article	article list SELECT	900	449.338	27000
+article	article count SELECT	900	300.603	900
+article	outbox relay SELECT	16	3.687	0

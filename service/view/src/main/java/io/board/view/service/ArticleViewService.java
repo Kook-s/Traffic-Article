@@ -26,7 +26,7 @@ public class ArticleViewService {
         Long count = articleViewCountRepository.increase(articleId);
 
         if(count % BACK_UP_BACH_SIZE == 0){
-            articleViewCountBackUpProcessor.backUp(articleId, userId);
+            articleViewCountBackUpProcessor.backUp(articleId, count);
         }
 
         return count;

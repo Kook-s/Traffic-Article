@@ -1,0 +1,147 @@
+{
+    "metrics": {
+        "http_req_receiving": {
+            "p(95)": 0.5022499999999995,
+            "avg": 0.08701960784313727,
+            "min": 0.02,
+            "med": 0.04,
+            "max": 0.696,
+            "p(90)": 0.1395
+        },
+        "iteration_duration": {
+            "max": 691.065125,
+            "p(90)": 634.2412038,
+            "p(95)": 650.8802896,
+            "avg": 481.2768986999997,
+            "min": 256.411708,
+            "med": 488.5604585
+        },
+        "http_req_duration": {
+            "avg": 470.9106960784313,
+            "min": 10.703,
+            "med": 483.3655,
+            "max": 689.312,
+            "p(90)": 631.7761,
+            "p(95)": 648.45465
+        },
+        "http_req_blocked": {
+            "avg": 1.5438431372549015,
+            "min": 0.281,
+            "med": 1.6600000000000001,
+            "max": 2.259,
+            "p(90)": 1.7827,
+            "p(95)": 1.8149
+        },
+        "http_req_waiting": {
+            "avg": 470.7660098039216,
+            "min": 10.616,
+            "med": 483.245,
+            "max": 689.06,
+            "p(90)": 631.716,
+            "p(95)": 648.4075999999999
+        },
+        "http_req_sending": {
+            "avg": 0.057666666666666644,
+            "min": 0.005,
+            "med": 0.033,
+            "max": 0.541,
+            "p(90)": 0.1342,
+            "p(95)": 0.14995
+        },
+        "data_received": {
+            "count": 9783,
+            "rate": 12472.87535284353
+        },
+        "dropped_iterations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "checks": {
+            "passes": 93,
+            "fails": 9,
+            "value": 0.9117647058823529
+        },
+        "http_req_failed": {
+            "fails": 93,
+            "passes": 9,
+            "value": 0.08823529411764706
+        },
+        "data_sent": {
+            "count": 16838,
+            "rate": 21467.676090276946
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 499.627,
+            "max": 689.312,
+            "p(90)": 634.4524,
+            "p(95)": 652.5583999999999,
+            "avg": 483.76226881720436,
+            "min": 10.703
+        },
+        "http_reqs": {
+            "count": 102,
+            "rate": 130.0453118665072
+        },
+        "http_req_tls_handshaking": {
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_connecting": {
+            "max": 2.128,
+            "p(90)": 1.7414,
+            "p(95)": 1.7893999999999999,
+            "avg": 1.513019607843137,
+            "min": 0.191,
+            "med": 1.646
+        },
+        "iterations": {
+            "count": 100,
+            "rate": 127.49540379069335
+        }
+    },
+    "root_group": {
+        "checks": {
+            "like request returned 2xx": {
+                "name": "like request returned 2xx",
+                "path": "::like request returned 2xx",
+                "id": "01024d5fb07d2e909d1ff92cbe12d30a",
+                "passes": 91,
+                "fails": 9
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "teardown": {
+                "name": "teardown",
+                "path": "::teardown",
+                "id": "a8a9942382e8ffe2e56ef29e664b8229",
+                "groups": {},
+                "checks": {
+                        "final count is readable": {
+                            "path": "::teardown::final count is readable",
+                            "id": "832941a0fb48f823609c9fbe2ff22e03",
+                            "passes": 1,
+                            "fails": 0,
+                            "name": "final count is readable"
+                        },
+                        "final count matches expectation": {
+                            "fails": 0,
+                            "name": "final count matches expectation",
+                            "path": "::teardown::final count matches expectation",
+                            "id": "09e53a209d95d50ff7f4dc018ce22c72",
+                            "passes": 1
+                        }
+                    }
+            }
+        }
+    }
+}

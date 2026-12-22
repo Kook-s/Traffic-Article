@@ -1,0 +1,2 @@
+schema	statement	count	total_ms	rows_sent
+article	outbox relay SELECT	16	8.845	0

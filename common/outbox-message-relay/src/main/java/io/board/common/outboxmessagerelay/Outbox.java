@@ -20,6 +20,8 @@ public class Outbox {
     private Long outboxId;
     @Enumerated(EnumType.STRING)
     private EventType eventType;
+    @Lob
+    @Column(columnDefinition = "TEXT")
     private String payload;
     private Long shardKey;
     private LocalDateTime createdAt;

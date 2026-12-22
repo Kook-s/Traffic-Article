@@ -3,6 +3,7 @@ package io.board.like.entity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,7 +11,13 @@ import lombok.ToString;
 
 import java.time.LocalDateTime;
 
-@Table(name = "article_like")
+@Table(
+        name = "article_like",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_article_like_article_user",
+                columnNames = {"article_id", "user_id"}
+        )
+)
 @Entity
 @Getter
 @ToString
