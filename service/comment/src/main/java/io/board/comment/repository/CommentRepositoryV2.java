@@ -12,8 +12,11 @@ import java.util.Optional;
 @Repository
 public interface CommentRepositoryV2 extends JpaRepository<CommentV2, Long> {
 
-    @Query("select c from CommentV2 c where c.commentPath.path = :path")
-    Optional<CommentV2> findByPath(@Param("path") String path);
+    @Query("select c from CommentV2 c where c.articleId = :articleId and c.commentPath.path = :path")
+    Optional<CommentV2> findByPath(
+            @Param("articleId") Long articleId,
+            @Param("path") String path
+    );
 
     @Query(
             value = "select path from comment_v2 " +

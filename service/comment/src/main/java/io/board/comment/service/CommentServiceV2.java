@@ -78,6 +78,7 @@ public class CommentServiceV2 {
         );
     }
 
+    @Transactional
     public void delete(Long commentId) {
         commentRepository.findById(commentId)
                 .filter(not(CommentV2::getDeleted))
@@ -116,7 +117,7 @@ public class CommentServiceV2 {
         commentRepository.delete(comment);
         articleCommentCountRepository.decrease(comment.getArticleId());
         if(!comment.isRoot()) {
-            commentRepository.findByPath(comment.getCommentPath().getParentPath())
+            commentRepository.findByPath(comment.getArticleId(), comment.getCommentPath().getParentPath())
                     .filter(CommentV2::getDeleted)
                     .filter(not(this::hasChildren))
                     .ifPresent(this::delete);
@@ -129,7 +130,7 @@ public class CommentServiceV2 {
         if (parentPath == null) {
             return null;
         }
-        return commentRepository.findByPath(parentPath)
+        return commentRepository.findByPath(request.getArticleId(), parentPath)
                 .filter(not(CommentV2::getDeleted))
                 .orElseThrow();
     }

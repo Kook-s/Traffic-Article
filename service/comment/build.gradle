@@ -5,4 +5,5 @@ dependencies {
     implementation project(':common:snowflake')
     implementation project(':common:outbox-message-relay')
     implementation project(':common:event')
+    testImplementation 'org.springframework.kafka:spring-kafka'
 }
