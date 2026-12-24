@@ -105,6 +105,7 @@ public class ArticleService {
                         .writerId(article.getWriterId())
                         .createdAt(article.getCreatedAt())
                         .modifiedAt(article.getModifiedAt())
+                        .boardArticleCount(count(article.getBoardId()))
                         .build(),
                 article.getBoardId()
         );

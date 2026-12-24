@@ -22,7 +22,7 @@ public class ArticleDeletedEventHandler implements EventHandler<ArticleDeletedEv
         ArticleDeletedEventPayload payload = event.getPayload();
         articleIdListRepository.delete(payload.getBoardId(), payload.getArticleId());
         articleQueryModelRepository.delete(payload.getArticleId());
-        boardArticleCountRepository.createOrUpdate(payload.getBoardId(), payload.getArticleId());
+        boardArticleCountRepository.createOrUpdate(payload.getBoardId(), payload.getBoardArticleCount());
 
     }
 
