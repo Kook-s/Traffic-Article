@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +35,10 @@ public class ArticleViewService {
 
     public Long count(Long articleId) {
         return articleViewCountRepository.read(articleId);
+    }
+
+    public List<Long> countAll(List<Long> articleIds) {
+        return articleViewCountRepository.readAll(articleIds);
     }
 
 }

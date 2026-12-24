@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 @Slf4j
 @Service
@@ -83,18 +84,23 @@ public class ArticleReadService {
 
     private List<ArticleReadResponse> readAll(List<Long> articleIds) {
         Map<Long, ArticleQueryModel> articleQueryModelMap = articleQueryModelRepository.readAll(articleIds);
-        return articleIds.stream()
+        List<ArticleQueryModel> articleQueryModels = articleIds.stream()
                 .map(articleId -> articleQueryModelMap.containsKey(articleId) ?
                         articleQueryModelMap.get(articleId) :
                         fetch(articleId).orElse(null))
                 .filter(Objects::nonNull)
-                .map(articleQueryModel ->
-                        ArticleReadResponse.from(
-                                articleQueryModel,
-                                viewClient.count(articleQueryModel.getArticleId())
-                        ))
                 .toList();
 
+        if (articleQueryModels.isEmpty()) {
+            return List.of();
+        }
+
+        long[] viewCounts = viewClient.countAll(
+                articleQueryModels.stream().map(ArticleQueryModel::getArticleId).toList()
+        );
+        return IntStream.range(0, articleQueryModels.size())
+                .mapToObj(i -> ArticleReadResponse.from(articleQueryModels.get(i), viewCounts[i]))
+                .toList();
     }
 
     private List<Long> readAllArticleIds(Long boardId, Long page, Long pageSize) {

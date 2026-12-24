@@ -9,6 +9,8 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.util.List;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -39,6 +41,25 @@ public class ViewClient {
         } catch (Exception e) {
             log.error("[ViewClient.count] articleId= {}", articleId, e);
             return 0;
+        }
+    }
+
+    // 목록 조회용. 글마다 캐시와 view 서비스를 따로 조회하지 않도록 한 번에 가져온다.
+    // 반환 순서는 articleIds 순서와 같다.
+    @OptimizedCacheable(type = "articleViewCounts", ttlSeconds = 1)
+    public long[] countAll(List<Long> articleIds) {
+        log.info("[ViewClient.countAll] size={}", articleIds.size());
+        try {
+            return restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/v1/article-views/count")
+                            .queryParam("articleIds", articleIds)
+                            .build())
+                    .retrieve()
+                    .body(long[].class);
+        } catch (Exception e) {
+            log.error("[ViewClient.countAll] articleIds={}", articleIds, e);
+            return new long[articleIds.size()];
         }
     }
 }
